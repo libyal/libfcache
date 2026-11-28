@@ -751,6 +751,7 @@ int libfcache_cache_set_value_by_identifier(
 {
 	libcdata_list_element_t *list_element      = NULL;
 	libfcache_cache_value_t *cache_value       = NULL;
+	libfcache_cache_value_t *safe_cache_value  = NULL;
 	libfcache_internal_cache_t *internal_cache = NULL;
 	static char *function                      = "libfcache_cache_set_value_by_identifier";
 	int cache_entry_index                      = 0;
@@ -782,7 +783,7 @@ int libfcache_cache_set_value_by_identifier(
 		 "%s: unable to retrieve number of cache entries from entries array.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
 	if( libcdata_list_get_number_of_elements(
 	     internal_cache->entries_list,
@@ -796,7 +797,7 @@ int libfcache_cache_set_value_by_identifier(
 		 "%s: unable to retrieve number of elements from entries list.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
 	if( number_of_cache_values < number_of_cache_entries )
 	{
@@ -816,12 +817,12 @@ int libfcache_cache_set_value_by_identifier(
 			 function,
 			 cache_entry_index );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( cache_value == NULL )
 		{
 			if( libfcache_cache_value_initialize(
-			     &cache_value,
+			     &safe_cache_value,
 			     error ) != 1 )
 			{
 				libcerror_error_set(
@@ -831,10 +832,10 @@ int libfcache_cache_set_value_by_identifier(
 				 "%s: unable to create cache value.",
 				 function );
 
-				return( -1 );
+				goto on_error;
 			}
 			if( libfcache_cache_value_set_cache_index(
-			     cache_value,
+			     safe_cache_value,
 			     cache_entry_index,
 			     error ) != 1 )
 			{
@@ -845,16 +846,12 @@ int libfcache_cache_set_value_by_identifier(
 				 "%s: unable to set cache index in cache value.",
 				 function );
 
-				libfcache_cache_value_free(
-				 &cache_value,
-				 NULL );
-
-				return( -1 );
+				goto on_error;
 			}
 			if( libcdata_array_set_entry_by_index(
 			     internal_cache->entries_array,
 			     cache_entry_index,
-			     (intptr_t *) cache_value,
+			     (intptr_t *) safe_cache_value,
 			     error ) != 1 )
 			{
 				libcerror_error_set(
@@ -865,26 +862,31 @@ int libfcache_cache_set_value_by_identifier(
 				 function,
 				 cache_entry_index );
 
-				libfcache_cache_value_free(
-				 &cache_value,
-				 NULL );
-
-				return( -1 );
+				goto on_error;
 			}
 			if( libcdata_list_prepend_value(
 			     internal_cache->entries_list,
-			     (intptr_t *) cache_value,
+			     (intptr_t *) safe_cache_value,
 			     error ) != 1 )
 			{
+				libcdata_array_set_entry_by_index(
+				 internal_cache->entries_array,
+				 cache_entry_index,
+				 NULL,
+				 NULL );
+
 				libcerror_error_set(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
 				 "%s: unable to prepend cache value: %d to entries list.",
-				 function );
+				 function,
+				 cache_entry_index );
 
-				return( -1 );
+				goto on_error;
 			}
+			cache_value      = safe_cache_value;
+			safe_cache_value = NULL;
 		}
 	}
 	else
@@ -901,7 +903,7 @@ int libfcache_cache_set_value_by_identifier(
 			 "%s: unable to retrieve last list element.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libcdata_list_element_get_value(
 		     list_element,
@@ -915,7 +917,7 @@ int libfcache_cache_set_value_by_identifier(
 			 "%s: unable to retrieve cache value from list element.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libfcache_cache_value_get_cache_index(
 		     cache_value,
@@ -929,7 +931,7 @@ int libfcache_cache_set_value_by_identifier(
 			 "%s: unable to retrieve cache index from cache value.",
 			 function );
 
-			return( -1 );
+			goto on_error;
 		}
 		if( libcdata_array_get_entry_by_index(
 		     internal_cache->entries_array,
@@ -945,7 +947,7 @@ int libfcache_cache_set_value_by_identifier(
 			 function,
 			 cache_entry_index );
 
-			return( -1 );
+			goto on_error;
 		}
 	}
 	if( libfcache_cache_value_set_identifier(
@@ -962,7 +964,7 @@ int libfcache_cache_set_value_by_identifier(
 		 "%s: unable to set identifier in cache value.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
 	if( libfcache_cache_value_set_value(
 	     cache_value,
@@ -978,9 +980,18 @@ int libfcache_cache_set_value_by_identifier(
 		 "%s: unable to set value in cache value.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
 	return( 1 );
+
+on_error:
+	if( safe_cache_value != NULL )
+	{
+		libfcache_cache_value_free(
+		 &safe_cache_value,
+		 NULL );
+	}
+	return( -1 );
 }
 
 /* Sets the cache value for the specific index
@@ -1062,8 +1073,6 @@ int libfcache_cache_set_value_by_index(
 
 			goto on_error;
 		}
-		/* The entries array takes over ownership of safe_cache_value
-		 */
 		if( libcdata_array_set_entry_by_index(
 		     internal_cache->entries_array,
 		     cache_entry_index,
@@ -1080,14 +1089,17 @@ int libfcache_cache_set_value_by_index(
 
 			goto on_error;
 		}
-		cache_value      = safe_cache_value;
-		safe_cache_value = NULL;
-
 		if( libcdata_list_prepend_value(
 		     internal_cache->entries_list,
-		     (intptr_t *) cache_value,
+		     (intptr_t *) safe_cache_value,
 		     error ) != 1 )
 		{
+			libcdata_array_set_entry_by_index(
+			 internal_cache->entries_array,
+			 cache_entry_index,
+			 NULL,
+			 NULL );
+
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
@@ -1098,6 +1110,8 @@ int libfcache_cache_set_value_by_index(
 
 			goto on_error;
 		}
+		cache_value      = safe_cache_value;
+		safe_cache_value = NULL;
 	}
 	if( libfcache_cache_value_set_value(
 	     cache_value,

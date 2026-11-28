@@ -316,9 +316,12 @@ on_error:
 int fcache_test_cache_empty(
      void )
 {
-	libfcache_cache_t *cache = NULL;
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	uint8_t value_data[ 16 ];
+
+	libfcache_cache_t *cache   = NULL;
+	libcerror_error_t *error   = NULL;
+	int number_of_cache_values = 0;
+	int result                 = 0;
 
 	/* Initialize test
 	 */
@@ -340,6 +343,45 @@ int fcache_test_cache_empty(
 	 "error",
 	 error );
 
+	result = libfcache_cache_set_value_by_index(
+	          cache,
+	          0,
+	          0,
+	          0,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_get_number_of_cache_values(
+	          cache,
+	          &number_of_cache_values,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "number_of_cache_values",
+	 number_of_cache_values,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test cache empty
 	 */
 	result = libfcache_cache_empty(
@@ -350,6 +392,25 @@ int fcache_test_cache_empty(
 	 "result",
 	 result,
 	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_get_number_of_cache_values(
+	          cache,
+	          &number_of_cache_values,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "number_of_cache_values",
+	 number_of_cache_values,
+	 0 );
 
 	FCACHE_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -664,9 +725,12 @@ on_error:
 int fcache_test_cache_resize(
      void )
 {
-	libfcache_cache_t *cache = NULL;
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	uint8_t value_data[ 16 ];
+
+	libfcache_cache_t *cache             = NULL;
+	libcerror_error_t *error             = NULL;
+	libfcache_cache_value_t *cache_value = 0;
+	int result                           = 0;
 
 	/* Initialize test
 	 */
@@ -699,6 +763,61 @@ int fcache_test_cache_resize(
 	 "result",
 	 result,
 	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test cache resize with a cache value present
+	 */
+	result = libfcache_cache_set_value_by_index(
+	          cache,
+	          0,
+	          0,
+	          0,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_resize(
+	          cache,
+	          16,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_get_value_by_index(
+	          cache,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "cache_value",
+	 cache_value );
 
 	FCACHE_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -1172,6 +1291,25 @@ int fcache_test_cache_clear_value_by_index(
 	libcerror_error_free(
 	 &error );
 
+	/* Clear a cache value for an entry index that does not hold a cache value
+	 */
+	result = libfcache_cache_clear_value_by_index(
+	          cache,
+	          1,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Clean up
 	 */
 	result = libfcache_cache_free(
@@ -1260,7 +1398,28 @@ int fcache_test_cache_get_value_by_identifier(
 	 "error",
 	 error );
 
+	result = libfcache_cache_set_value_by_identifier(
+	          cache,
+	          0,
+	          1,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test regular cases
+	 */
+	/* The value that was set first, is now the second element of the entries list
 	 */
 	result = libfcache_cache_get_value_by_identifier(
 	          cache,
@@ -1270,10 +1429,10 @@ int fcache_test_cache_get_value_by_identifier(
 	          &cache_value,
 	          &error );
 
-	FCACHE_TEST_ASSERT_NOT_EQUAL_INT(
+	FCACHE_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 -1 );
+	 1 );
 
 	FCACHE_TEST_ASSERT_IS_NOT_NULL(
 	 "cache_value",
@@ -1286,6 +1445,52 @@ int fcache_test_cache_get_value_by_identifier(
 	FCACHE_TEST_ASSERT_IS_NOT_NULL(
 	 "cache_value",
 	 cache_value );
+
+	/* The value that was set last, is the first element of the entries list
+	 */
+	result = libfcache_cache_get_value_by_identifier(
+	          cache,
+	          0,
+	          1,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* A search for an identifier without a matching cache value, returns 0
+	 */
+	result = libfcache_cache_get_value_by_identifier(
+	          cache,
+	          0,
+	          2,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test error cases
 	 */
@@ -1453,6 +1658,27 @@ int fcache_test_cache_get_value_by_index(
 	 "cache_value",
 	 cache_value );
 
+	/* Retrieving an entry index without a cache value is also successful
+	 */
+	result = libfcache_cache_get_value_by_index(
+	          cache,
+	          1,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test error cases
 	 */
 	cache_value = NULL;
@@ -1569,9 +1795,15 @@ int fcache_test_cache_set_value_by_identifier(
 
 	libcerror_error_t *error             = NULL;
 	libfcache_cache_t *cache             = NULL;
+	libfcache_cache_t *small_cache       = NULL;
 	libfcache_cache_value_t *cache_value = 0;
 	int number_of_cache_values           = 0;
 	int result                           = 0;
+
+#if defined( HAVE_FCACHE_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 2;
+	int test_number                 = 0;
+#endif /* defined( HAVE_FCACHE_TEST_MEMORY ) */
 
 	/* Initialize test
 	 */
@@ -1737,6 +1969,242 @@ int fcache_test_cache_set_value_by_identifier(
 
 	cache_value = 0;
 
+	/* Test regular cases with a full cache.
+	 * Once the cache is full, a newly set value is stored
+	 * in the least recently used cache value
+	 */
+	result = libfcache_cache_initialize(
+	          &small_cache,
+	          2,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "small_cache",
+	 small_cache );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_set_value_by_identifier(
+	          small_cache,
+	          0,
+	          0,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_set_value_by_identifier(
+	          small_cache,
+	          0,
+	          1,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_set_value_by_identifier(
+	          small_cache,
+	          0,
+	          2,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_get_number_of_cache_values(
+	          small_cache,
+	          &number_of_cache_values,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "number_of_cache_values",
+	 number_of_cache_values,
+	 2 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* The least recently used value, was replaced
+	 */
+	result = libfcache_cache_get_value_by_identifier(
+	          small_cache,
+	          0,
+	          0,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_get_value_by_identifier(
+	          small_cache,
+	          0,
+	          1,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfcache_cache_get_value_by_identifier(
+	          small_cache,
+	          0,
+	          2,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	/* Setting a value fails when the value free function of the
+	 * replaced value fails
+	 */
+	fcache_test_cache_value_free_function_return_value = -1;
+
+	result = libfcache_cache_set_value_by_identifier(
+	          small_cache,
+	          0,
+	          3,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	fcache_test_cache_value_free_function_return_value = 1;
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Setting the value succeeds once the value free function succeeds again
+	 */
+	result = libfcache_cache_set_value_by_identifier(
+	          small_cache,
+	          0,
+	          3,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up
+	 */
+	result = libfcache_cache_free(
+	          &small_cache,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "small_cache",
+	 small_cache );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	cache_value = 0;
+
 	/* Test error cases
 	 */
 	result = libfcache_cache_set_value_by_identifier(
@@ -1793,10 +2261,60 @@ int fcache_test_cache_set_value_by_identifier(
 
 #if defined( HAVE_FCACHE_TEST_MEMORY )
 
-	/* Test libfcache_cache_value_clear with malloc failing
-	 */
-	fcache_test_malloc_attempts_before_fail = 0;
+	result = libfcache_cache_empty(
+	          cache,
+	          &error );
 
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libfcache_cache_set_value_by_identifier with malloc failing:
+	 * 1 fail in libfcache_cache_value_initialize
+	 * 2 fail in libcdata_list_prepend_value
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		fcache_test_malloc_attempts_before_fail = test_number;
+
+		result = libfcache_cache_set_value_by_identifier(
+		          cache,
+		          0,
+		          0,
+		          0,
+		          (intptr_t *) value_data,
+		          &fcache_test_cache_value_free_function,
+		          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+		          &error );
+
+		if( fcache_test_malloc_attempts_before_fail != -1 )
+		{
+			fcache_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FCACHE_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FCACHE_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	/* Setting and retrieving a value must still succeed after a failed allocation
+	 */
 	result = libfcache_cache_set_value_by_identifier(
 	          cache,
 	          0,
@@ -1807,24 +2325,36 @@ int fcache_test_cache_set_value_by_identifier(
 	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
 	          &error );
 
-	if( fcache_test_malloc_attempts_before_fail != -1 )
-	{
-		fcache_test_malloc_attempts_before_fail = -1;
-	}
-	else
-	{
-		FCACHE_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
-		FCACHE_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
-		libcerror_error_free(
-		 &error );
-	}
+	result = libfcache_cache_get_value_by_identifier(
+	          cache,
+	          0,
+	          0,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 #endif /* defined( HAVE_FCACHE_TEST_MEMORY ) */
 
 	/* Clean up
@@ -1860,6 +2390,12 @@ on_error:
 		 &cache,
 		 NULL );
 	}
+	if( small_cache != NULL )
+	{
+		libfcache_cache_free(
+		 &small_cache,
+		 NULL );
+	}
 	return( 0 );
 }
 
@@ -1875,6 +2411,11 @@ int fcache_test_cache_set_value_by_index(
 	libfcache_cache_t *cache             = NULL;
 	libfcache_cache_value_t *cache_value = 0;
 	int result                           = 0;
+
+#if defined( HAVE_FCACHE_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 2;
+	int test_number                 = 0;
+#endif /* defined( HAVE_FCACHE_TEST_MEMORY ) */
 
 	/* Initialize test
 	 */
@@ -1920,6 +2461,36 @@ int fcache_test_cache_set_value_by_index(
 
 	/* Test error cases
 	 */
+	/* Setting a value fails when the value free function of the
+	 * replaced value fails
+	 */
+	fcache_test_cache_value_free_function_return_value = -1;
+
+	result = libfcache_cache_set_value_by_index(
+	          cache,
+	          0,
+	          0,
+	          0,
+	          0,
+	          (intptr_t *) value_data,
+	          &fcache_test_cache_value_free_function,
+	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+	          &error );
+
+	fcache_test_cache_value_free_function_return_value = 1;
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	result = libfcache_cache_set_value_by_index(
 	          NULL,
 	          0,
@@ -1976,39 +2547,89 @@ int fcache_test_cache_set_value_by_index(
 
 #if defined( HAVE_FCACHE_TEST_MEMORY )
 
-	/* Test libfcache_cache_value_clear with malloc failing
+	/* Test libfcache_cache_set_value_by_index with malloc failing:
+	 * 1 fail in libfcache_cache_value_initialize
+	 * 2 fail in libcdata_list_prepend_value
 	 */
-	fcache_test_malloc_attempts_before_fail = 0;
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		fcache_test_malloc_attempts_before_fail = test_number;
 
+		result = libfcache_cache_set_value_by_index(
+		          cache,
+		          1,
+		          0,
+		          1,
+		          0,
+		          (intptr_t *) value_data,
+		          &fcache_test_cache_value_free_function,
+		          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+		          &error );
+
+		if( fcache_test_malloc_attempts_before_fail != -1 )
+		{
+			fcache_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FCACHE_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FCACHE_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	/* Setting and retrieving a value must still succeed after a failed allocation
+	 */
 	result = libfcache_cache_set_value_by_index(
 	          cache,
 	          1,
 	          0,
-	          0,
+	          1,
 	          0,
 	          (intptr_t *) value_data,
 	          &fcache_test_cache_value_free_function,
 	          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
 	          &error );
 
-	if( fcache_test_malloc_attempts_before_fail != -1 )
-	{
-		fcache_test_malloc_attempts_before_fail = -1;
-	}
-	else
-	{
-		FCACHE_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
-		FCACHE_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
-		libcerror_error_free(
-		 &error );
-	}
+	result = libfcache_cache_get_value_by_identifier(
+	          cache,
+	          0,
+	          1,
+	          0,
+	          &cache_value,
+	          &error );
+
+	FCACHE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FCACHE_TEST_ASSERT_IS_NOT_NULL(
+	 "cache_value",
+	 cache_value );
+
+	FCACHE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 #endif /* defined( HAVE_FCACHE_TEST_MEMORY ) */
 
 	/* Clean up
