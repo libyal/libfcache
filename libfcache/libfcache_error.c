@@ -77,7 +77,7 @@ int libfcache_error_sprint(
  */
 int libfcache_error_backtrace_fprint(
      libfcache_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 

@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libfcache],
-  [20261128],
+  [20261203],
   [https://github.com/libyal/libfcache/issues])
 
 AC_CONFIG_SRCDIR(
@@ -27,10 +27,10 @@ AC_PROG_MAKE_SET
 AC_PROG_INSTALL
 
 dnl Check for libtool
-AC_SUBST(LIBTOOL_DEPS)
+AC_SUBST([LIBTOOL_DEPS])
 
 dnl Check for pkg-config
-AC_PATH_PROG(PKGCONFIG,[pkg-config])
+AC_PATH_PROG([PKGCONFIG], [pkg-config])
 
 dnl Support of internationalization (i18n)
 AM_GNU_GETTEXT([external])
